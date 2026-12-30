@@ -13,10 +13,10 @@ import numpy as np
 import glow as g
 from glow import FPS, H, W, keys, lerp, show
 
-T = 9.0                        # seconds; every movement has to be back where it started by then
+T = 6.0                        # seconds; every movement has to be back where it started by then
 HOOK = ("next episode isn't till sunday", "so I coded this")
 CTA = ("comment REPARO", "and I'll send you the code")
-HOOK_ENDS, CTA_STARTS, COVER_AT = 2.2, 6.7, 0.
+HOOK_ENDS, CTA_STARTS, COVER_AT = 2.0, 3.85, 0.
 HANDLE = "@ericsamuel.dev"
 rgb = lambda *c: np.float32(c)
 DEEP, MAIN, LIGHT, ACCENT = rgb(.34, .09, .01), rgb(1, .56, .07), rgb(1, .93, .72), rgb(1, .07, .10)
@@ -24,7 +24,7 @@ GLASS_DIM, GLASS_LIT = rgb(.17, .055, .34), rgb(.55, .34, 1)
 
 R, GAP, LOW = .355, .455, -.47                 # lens size, how far each lens sits from the middle, how low the glasses hang
 HIT = np.array([.52, .06, 0])                  # where the crack starts
-SNAP, BACK, LAST = .9, 3.3, 4.9                # it breaks, the first piece returns, the scar clicks in
+SNAP, BACK, LAST = .9, 2.25, 3.75               # it breaks, the first piece returns, the scar clicks in
 HITS = ((.45, .02, .25), (SNAP + .05, .08, .9), (LAST + .04, .06, .5))      # glitches: when, how long, how strong
 WIRE, ARM, GLASS, CRACK, SCAR, SCAR_EDGE = range(6)
 RUNG = 8.8                                     # letter size that also marks the cracks between two rays
@@ -187,7 +187,7 @@ class Scene:
         return p, rgb * alive[:, None]
 
     def view(self, q, t, move=True):
-        yaw, tilt = np.radians(keys(t, (0, -11), (SNAP, -12), (3.1, 9), (LAST + .1, -13), (6.7, 10), (T, -11))), np.radians(1.5 + 1.5 * np.cos(2 * np.pi * t / T))
+        yaw, tilt = np.radians(keys(t, (0, -11), (SNAP, -12), (BACK - .1, 7), (LAST + .1, -12), ((LAST + T) / 2 + .05, 6), (T, -11))), np.radians(1.5 + 1.5 * np.cos(2 * np.pi * t / T))
         c, n = np.cos(yaw), np.sin(yaw)
         q = np.stack([c * q[:, 0] + n * q[:, 2], q[:, 1], c * q[:, 2] - n * q[:, 0]], 1)
         c, n = np.cos(tilt), np.sin(tilt)
@@ -198,24 +198,24 @@ class Scene:
         p, n, tip = self.view(p, t), self.view(n, t, False), self.view(tip, t)
         k, loose = self.kind, np.clip(apart * 3, 0, 1)[self.id]
         click = np.where(t > self.back, np.exp(-(t - self.back) / .22), 0)[self.id]
-        healed = np.where(t > self.back, np.exp(-(t - self.back) / .9), 0)[self.id]
+        healed = np.where(t > self.back, np.exp(-(t - self.back) / .5), 0)[self.id]
         light = np.array([-.45, .62, .64])
         lit = np.clip(n @ light, 0, 1)
         shine = np.clip(2 * lit * n[:, 2] - light[2], 0, 1) ** 9
 
+        sweep = np.exp(-(((p[:, 0] * .8 + (p[:, 1] - LOW) * .6) - (-1.2 + 2.6 * ((t - LAST - .1) % T) / 1.7)) / .10) ** 2)
         wire = np.isin(k, (WIRE, ARM))
         facing = np.where(k == ARM, .62, np.clip(n[:, 2] * 3 + .35, .03, 1)) * np.clip(1.1 + p[:, 2] * .55, .25, 1.3)
-        gold = g.ramp(.16 + .75 * lit + .9 * shine + .9 * click, DEEP, MAIN, LIGHT) * facing[:, None]
+        gold = g.ramp(.16 + .75 * lit + .9 * shine + .9 * click + .8 * sweep, DEEP, MAIN, LIGHT) * facing[:, None]
 
-        sweep = np.exp(-(((p[:, 0] * .8 + (p[:, 1] - LOW) * .6) - (-1.2 + 2.6 * ((t - LAST - .1) % T) / 1.5)) / .09) ** 2)
         streak = np.exp(-((np.mod(p[:, 0] * .8 + (p[:, 1] - LOW) * .6 + .34, .92) - .46) / .075) ** 2) * (1 - loose)
         glint = np.clip(np.abs(n @ np.array([-.30, .42, .86])), 0, 1) ** 14 * loose
-        glass = GLASS_DIM + GLASS_LIT * (.30 * loose + .55 * streak + 1.2 * glint + .5 * sweep + .5 * click)[:, None]
+        glass = GLASS_DIM + GLASS_LIT * (.30 * loose + .55 * streak + 1.2 * glint + 1.3 * sweep + .5 * click)[:, None]
 
         cracked = np.clip((self.front(t) - self.edge) / .05, 0, 1) if t < SNAP or t > T - .7 else 0.
         crack = LIGHT * (1.15 * cracked + .85 * loose * (.45 + glint))[:, None] + MAIN * (1.7 * healed + 1.2 * click)[:, None]
 
-        beat = .5 + .5 * np.sin(2 * np.pi * (7 * t / T + self.p[:, 1] * 1.2))
+        beat = .5 + .5 * np.sin(2 * np.pi * (5 * t / T + self.p[:, 1] * 1.2))
         red = ACCENT * (.95 + .35 * beat + 1.3 * click)[:, None]
         rim = lerp(ACCENT, LIGHT, .34) * (1.1 + .3 * beat + click)[:, None]
 

@@ -1,6 +1,6 @@
 # Reparo
 
-Round glasses made of glowing letters crack, shatter, hang in the air, and put themselves back together. A 9 second video that loops, in plain Python.
+Round glasses made of glowing letters crack, shatter, hang in the air, and put themselves back together. A 6 second video that loops, in plain Python.
 
 ![Glasses made of glowing letters shattering and mending](docs/preview.gif)
 

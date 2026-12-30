@@ -6,7 +6,7 @@ Every sound wraps around the end of the video, so it loops as cleanly as the pic
 """
 import os, subprocess, sys, tempfile, wave
 import numpy as np
-from reel import CTA_STARTS, FPS, HITS, LAST, SNAP, T, WIRE, Scene
+from reel import BACK, CTA_STARTS, FPS, HITS, LAST, SNAP, T, WIRE, Scene
 
 SR = 48000
 N = round(T * SR)
@@ -109,14 +109,14 @@ def hang(sc):
     r = np.random.default_rng(3)
     fall = np.clip(since(SNAP) / 1.1, 0, 1)
     out = np.array([.085 * sweep(1500 * 2 ** (-3.2 * fall), 40 + 20 * i) * hump(SNAP + .28, .16, .55) for i in range(2)])
-    for when, k in zip((1.42, 1.78, 2.04, 2.42, 2.71), (12, 10, 14, 11, 13)):
+    for when, k in zip(SNAP + (BACK - SNAP) * np.array([.24, .42, .58, .76]), (12, 10, 14, 11)):
         drop(out, when, glass(note(k), .38, r), r.uniform(-.8, .8), .050)
     return out
 
 
 def rewind(sc):
     """Everything rushes backwards, rising until the last piece lands."""
-    u = np.clip((t - 2.45) / (LAST - 2.45), 0, 1)
+    u = np.clip((t - BACK + .85) / (LAST - BACK + .85), 0, 1)
     here = (.10 * smooth(u * 5) + .90 * u ** 2) * smooth((LAST - .035 - t) / .012)                # a blink of silence before the scar
     swirl = 2 * np.pi * np.cumsum(2 + 5 * u) / SR
     return np.array([.125 * sweep(260 * 2 ** (3.6 * u), 80 + 20 * i) * here * (1 + .45 * np.sin(swirl + np.pi * i)) for i in range(2)])
@@ -133,7 +133,7 @@ def clicks(sc):
             f = note(5 + int(11 * rank / len(order)) + r.integers(0, 2) - 5 * wire[k])
             x = glass(f, .20 if wire[k] else .13, r)
             x[:160] += r.normal(size=160) * np.exp(-np.arange(160) / 35) * .7
-            drop(out, sc.back[k], x, np.clip(sc.home[k, 0], -.9, .9), .066 * min(size[k] / 60, 1.6) ** .5 * smooth((sc.back[k] - 2.9) / .9 + .25))
+            drop(out, sc.back[k], x, np.clip(sc.home[k, 0], -.9, .9), .066 * min(size[k] / 60, 1.6) ** .5 * smooth((sc.back[k] - BACK + .4) / .9 + .25))
     for j, when in enumerate(np.sort(sc.back[-5:])[:-1]):             # the scar runs up to the hit
         drop(out, when, glass(note(13 + j), .06, r), .1, .045 + .015 * j)
     return out
