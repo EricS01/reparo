@@ -244,7 +244,7 @@ def write_video(out, n, s, init, work):
 
 
 def check(path):
-    """Measures the loop: the jump from the last frame to the first should match the frames around it."""
+    """Measures the loop: the jump from the last frame to the first should match the frames around it. Drafts get more slack: compression shows more at half size."""
     c, f = cv2.VideoCapture(path), []
     while True:
         ok, x = c.read()
@@ -255,7 +255,7 @@ def check(path):
     d = np.abs(np.roll(f, -1, 0) - f)[:, 110:330].mean((1, 2, 3))
     usual = np.array([np.median(np.roll(d, 4 - i)[:9]) for i in range(len(d))]) + .01
     near = max(d[-2], d[0])
-    print(f"Loop: {'good' if d[-1] < near * 1.3 + .2 else 'VISIBLE SEAM'} (last to first {d[-1]:.1f}, neighbours {d[-2]:.1f} and {d[0]:.1f})")
+    print(f"Loop: {'good' if d[-1] < near * 1.3 + (.6 if "draft" in path else .2) else 'VISIBLE SEAM'} (last to first {d[-1]:.1f}, neighbours {d[-2]:.1f} and {d[0]:.1f})")
     print("Sudden jumps at:", [f"{i / FPS:.2f}s" for i in np.flatnonzero(d / usual > 1.5)] or "none")
 
 
